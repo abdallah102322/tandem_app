@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#080B0A</color>
+    <color name="colorPrimaryDark">#080B0A</color>
+    <color name="colorAccent">#D6FF5C</color>
+    <color name="tandem_bg">#080B0A</color>
+    <color name="tandem_volt">#D6FF5C</color>
+    <color name="tandem_coral">#FF805C</color>
+</resources>
