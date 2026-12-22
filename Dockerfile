@@ -21,11 +21,10 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY server ./server
 COPY --from=build /app/dist ./dist
 
-# Run as the unprivileged `node` user; SQLite lives in the /data volume.
+# Run as the unprivileged `node` user; mount a persistent volume at /data.
 RUN mkdir -p /data && chown -R node:node /data /app
 USER node
 
-VOLUME ["/data"]
 EXPOSE 3001
 
 HEALTHCHECK --interval=30s --timeout=4s --start-period=8s --retries=3 \
