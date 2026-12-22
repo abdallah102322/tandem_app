@@ -45,7 +45,7 @@ function noticeMessage(notice: string): { message: string; tone: ToastTone } | n
 export default function App() {
   const [booting, setBooting] = useState(true);
   const [bootError, setBootError] = useState<string | null>(null);
-  const [demoEnabled, setDemoEnabled] = useState(true);
+  const [demoEnabled, setDemoEnabled] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [revealState, setRevealState] = useState<RevealState>(LOCKED_STATE);
   const [clockSkew, setClockSkew] = useState(0);
@@ -66,6 +66,11 @@ export default function App() {
   const initialInvite = useMemo(() => {
     const raw = new URLSearchParams(window.location.search).get("invite") ?? "";
     return /^[a-zA-Z0-9]{6}$/.test(raw) ? raw.toUpperCase() : "";
+  }, []);
+
+  const isNativeShell = useMemo(() => {
+    const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+    return Boolean(cap?.isNativePlatform?.());
   }, []);
 
   const profileRef = useRef<Profile | null>(null);
@@ -197,15 +202,13 @@ export default function App() {
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         clearSession();
-        // Best-effort flag check so self-hosted DEMO_MODE=false deployments hide demo buttons.
-        api
-          .get<{ demoEnabled?: boolean }>("/health")
-          .then((health) => {
-            if (typeof health.demoEnabled === "boolean") setDemoEnabled(health.demoEnabled);
-          })
-          .catch(() => {
-            /* keep default */
-          });
+        // Check server config so DEMO_MODE=false deployments never show demo buttons.
+        try {
+          const health = await api.get<{ demoEnabled?: boolean }>("/health");
+          setDemoEnabled(Boolean(health.demoEnabled));
+        } catch {
+          setDemoEnabled(false);
+        }
       } else {
         setBootError(errorMessage(error));
       }
@@ -422,11 +425,6 @@ export default function App() {
       </div>
     );
   }
-
-  const isNativeShell = useMemo(() => {
-    const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
-    return Boolean(cap?.isNativePlatform?.());
-  }, []);
 
   if (bootError) {
     return (
